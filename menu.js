@@ -1,6 +1,6 @@
 // The menu: a dungeon wall with doors. Left and right choose, OK opens. The TV has Chromium 69: no ?. and no ??.
 (function () {
-  var WALL = 212, PITCH = 64, DOOR = 48, TALL = 92, LEFT = (480 - APPS.length * PITCH) / 2
+  var WALL = 212, PITCH = APPS.length > 7 ? 58 : 64, DOOR = PITCH - 14, TALL = 92, LEFT = (480 - APPS.length * PITCH) / 2
   var find = function (query) { return document.querySelector(query) }
   var g = find('#scene').getContext('2d'), tv = find('#tv'), say = find('#say'), line = find('#line'), flash = find('#flash')
   var chosen = 0, isOpening = false, wasHidden = false, turn = 0
@@ -10,6 +10,10 @@
   APPS.forEach(function (app, i) {
     app.open = 0
     app.picture = new Image()
+    app.picture.onerror = function () { // an older installed app does not have every hero
+      app.picture.onerror = null
+      app.picture.src = 'https://cdn.jsdelivr.net/gh/SebastianKarpeta/hd-tv-menu/heroes/' + app.hero + '.png'
+    }
     app.picture.src = 'heroes/' + app.hero + '.png'
     var door = app.door = document.createElement('div')
     door.className = 'door'
@@ -161,6 +165,34 @@
       fail(reason + ' / ' + error.message)
     }
   }
+  /** For an app with an unknown number: looks for its name on the TV. */
+  function launchByName(app) {
+    try {
+      tizen.application.getAppsInfo(function (all) {
+        var found = all.filter(function (one) { return one.name.toLowerCase().indexOf(app.find) === 0 })[0]
+        if (found) launchApp(found.id); else fail('nie ma aplikacji ' + app.name)
+      }, function (error) { fail(error.message || error.name) })
+    } catch (error) {
+      fail(error.message || error.name)
+    }
+  }
+  /** A page needs the browser of the TV, only there the remote control moves a pointer. */
+  function openPage(url) {
+    var browsers = ['org.tizen.browser', null], number = '3201907018784'
+    var useNext = function () {
+      if (wasHidden) return
+      if (!browsers.length) { launchApp(number); return } // opens the browser without the page
+      var isDone = false, id = browsers.shift()
+      var skip = function () { if (!isDone) { isDone = true; useNext() } }
+      try {
+        tizen.application.launchAppControl(new tizen.ApplicationControl('http://tizen.org/appcontrol/operation/view', url), id, null, skip)
+        setTimeout(skip, 3000)
+      } catch (error) {
+        skip()
+      }
+    }
+    useNext()
+  }
   /** From the installed app: TizenBrew takes the name of the module to start. */
   function askTizenBrew(app) {
     var isDone = false
@@ -225,12 +257,13 @@
       if (!isTv) {
         close()
         write('na telewizorze otworzy się ' + app.name)
-      } else if (app.url) location.href = app.url
+      } else if (app.url) openPage(app.url)
+      else if (app.find) launchByName(app)
       else if (app.module && isInstalled) askTizenBrew(app)
       else if (app.module) launchModule(app)
       else launchApp(app.id)
     }, 800)
-    if (isTv) setTimeout(function () { if (isOpening) close() }, 12000)
+    if (isTv) setTimeout(function () { if (isOpening) close() }, 14000)
   }
 
   document.addEventListener('visibilitychange', function () {

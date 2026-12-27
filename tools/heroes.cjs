@@ -11,7 +11,7 @@ const server = createServer(async (request, response) => {
 }).listen(0, '127.0.0.1', async () => {
   const browser = await chromium.launch(), page = await browser.newPage()
   await page.goto(`http://127.0.0.1:${server.address().port}/`)
-  for (const who of ['bit', 'mona', 'seb', 'ala', 'artur', 'tommy']) {
+  for (const who of ['bit', 'mona', 'seb', 'ala', 'artur', 'tommy', 'beti', 'uncle']) {
     const data = await page.evaluate(async who => (await import('/js/credits.js')).face(who).toDataURL(), who)
     await writeFile(path.join(__dirname, `../heroes/${who}.png`), Buffer.from(data.split(',')[1], 'base64'))
   }
