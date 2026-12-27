@@ -1,6 +1,6 @@
 // The menu: a dungeon wall with doors. Left and right choose, OK opens. The TV has Chromium 69: no ?. and no ??.
 (function () {
-  var VERSION = '0.6.0'
+  var VERSION = '0.6.1'
   var WALL = 212, PITCH = APPS.length > 7 ? 58 : 64, DOOR = PITCH - 14, TALL = 92, LEFT = (480 - APPS.length * PITCH) / 2
   var find = function (query) { return document.querySelector(query) }
   var g = find('#scene').getContext('2d'), tv = find('#tv'), say = find('#say'), line = find('#line'), flash = find('#flash')

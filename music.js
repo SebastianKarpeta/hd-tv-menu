@@ -1,8 +1,8 @@
 // The player: the songs of the landing page. Down = off and on, up = the next song.
 window.MUSIC = (function () {
   var SONGS = ['Packet Goblins', 'Null Pointer Bridge', 'Kernel Panic', 'Logout at Dawn', 'Boot Sequence', 'Firewall Crawl', 'Secret Door', 'Coin Heist', 'Root Access', 'Stack Overflow Caverns']
-  // the installed app may be older than this file and not have the songs, then they come from the net
-  var PLACES = ['music/', 'https://cdn.jsdelivr.net/gh/SebastianKarpeta/hd-tv-menu/music/']
+  // the installed app may be older than this file and not have the songs, then they come from the net (@ = the version that changed them last)
+  var PLACES = ['music/', 'https://cdn.jsdelivr.net/gh/SebastianKarpeta/hd-tv-menu@0.6.1/music/']
   var box = document.querySelector('#music'), audio = document.createElement('audio')
   var song = 0, place = 0, problem = '', fade = null
   var isOff = localStorage.getItem('hd-tv.music') === 'off'

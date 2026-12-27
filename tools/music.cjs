@@ -36,7 +36,7 @@ const record = async ([engine, index]) => {
     const name = song.title.toLowerCase().replace(/ /g, '-'), raw = path.join(folder, `${name}.raw`)
     writeFileSync(raw, Buffer.from(song.data, 'base64'))
     // quiet already in the file: a TV may not listen to the volume of a page
-    execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 's16le', '-ar', '44100', '-ac', '1', '-i', raw, '-af', 'volume=0.4', '-b:a', '80k', path.join(folder, `${name}.mp3`)])
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 's16le', '-ar', '44100', '-ac', '1', '-i', raw, '-af', 'volume=0.1', '-b:a', '80k', path.join(folder, `${name}.mp3`)])
     unlinkSync(raw)
     console.log(name)
   }
