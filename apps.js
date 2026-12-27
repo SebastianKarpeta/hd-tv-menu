@@ -1,0 +1,9 @@
+// The doors, from left to right. `id` = the app on the TV, `module` = a TizenBrew module, `url` = a page.
+var APPS = [
+  { name: 'YouTube', command: 'youtube', color: '#ff4d5e', hero: 'bit', module: 'tizentube', id: '111299001912', lines: ['Reklamy? Jakie reklamy?', 'Tylko jeden filmik. Obiecuję!'] },
+  { name: 'HBO Max', command: 'hbo-max', color: '#a67bff', hero: 'mona', id: '3202301029760', lines: ['Lekcje odrobione? To można oglądać.', 'Jeden odcinek i spać!'] },
+  { name: 'Netflix', command: 'netflix', color: '#ff3b3b', hero: 'seb', id: '3201907018807', lines: ['To nie ja zjadłem popcorn. To wiatr.', 'Znam zakończenie. Powiedzieć?'] },
+  { name: 'Disney+', command: 'disney', color: '#4fa3ff', hero: 'ala', id: '3201901017640', lines: ['Tu mieszkają inne księżniczki!', 'Czekałam na ten film cały dzień!'] },
+  { name: 'Prime Video', command: 'prime', color: '#38c6f4', hero: 'artur', id: '3201910019365', lines: ['Gdzie jest pilot? Gdzie jest mój klucz?', 'Tu coś stuka. A nie, to film.'] },
+  { name: 'Spotify', command: 'spotify', color: '#3ddc78', hero: 'tommy', id: '3201606009684', lines: ['Głośniej! Fryzura wytrzyma.', 'Mam prąd we włosach i rytm w nogach.'] }
+]

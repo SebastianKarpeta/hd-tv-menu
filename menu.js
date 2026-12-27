@@ -1,0 +1,229 @@
+// The menu: a dungeon wall with doors. Left and right choose, OK opens. The TV has Chromium 69: no ?. and no ??.
+(function () {
+  var WALL = 212, PITCH = 64, DOOR = 48, TALL = 92, LEFT = (480 - APPS.length * PITCH) / 2
+  var find = function (query) { return document.querySelector(query) }
+  var g = find('#scene').getContext('2d'), tv = find('#tv'), say = find('#say'), line = find('#line'), flash = find('#flash')
+  var chosen = 0, isOpening = false, turn = 0
+  var middle = function (i) { return LEFT + PITCH * i + PITCH / 2 }
+  var luck = function (a, b) { var n = Math.sin(a * 12.9 + b * 78.2) * 43758; return n - Math.floor(n) }
+
+  APPS.forEach(function (app, i) {
+    app.open = 0
+    app.picture = new Image()
+    app.picture.src = 'heroes/' + app.hero + '.png'
+    var door = app.door = document.createElement('div')
+    door.className = 'door'
+    door.textContent = app.name
+    door.style.left = (middle(i) * 4 - 128) + 'px'
+    door.style.setProperty('--color', app.color)
+    door.onclick = function () { if (i === chosen) open(); else choose(i) }
+    find('#doors').appendChild(door)
+  })
+
+  /* ---------- the picture, 480 x 270 ---------- */
+  function box(x, y, width, height, color) {
+    g.fillStyle = color
+    g.fillRect(Math.round(x), Math.round(y), Math.round(width), Math.round(height))
+  }
+  var wall = document.createElement('canvas')
+  wall.width = 480
+  wall.height = 270
+  ;(function drawWall() {
+    var real = g
+    g = wall.getContext('2d')
+    box(0, 0, 480, 270, '#0c0b22')
+    for (var row = 0; row * 12 < WALL; row++) for (var col = -1; col < 21; col++) {
+      var x = col * 24 + (row % 2) * 12, chance = luck(col, row)
+      box(x + 1, row * 12 + 1, 22, 10, chance > .8 ? '#1f1c52' : chance > .4 ? '#191748' : '#15133d')
+      box(x + 1, row * 12 + 1, 22, 1, '#26226a')
+      if (chance > .93) box(x + 4, row * 12 + 9, 9, 3, '#23514a') // moss
+    }
+    box(0, WALL, 480, 56, '#110f2e')
+    for (var tile = 0; tile < 10; tile++) box(tile * 48 + 1, WALL + 1, 46, 14, tile % 2 ? '#211e58' : '#1c194c')
+    box(0, WALL, 480, 1, '#3a358c')
+    var shade = g.createLinearGradient(0, 0, 0, 90)
+    shade.addColorStop(0, 'rgba(12,11,34,.92)')
+    shade.addColorStop(1, 'rgba(12,11,34,0)')
+    g.fillStyle = shade
+    g.fillRect(0, 0, 480, 90)
+    g = real
+  })()
+
+  function drawTorch(x, y, time, isBright) {
+    box(x - 1, y, 3, 9, '#8a5a34')
+    box(x - 2, y - 1, 5, 2, '#5b3a22')
+    var glow = g.createRadialGradient(x, y - 4, 1, x, y - 4, isBright ? 38 : 20)
+    glow.addColorStop(0, 'rgba(255,160,70,' + (isBright ? .38 : .2) + ')')
+    glow.addColorStop(1, 'rgba(255,160,70,0)')
+    g.fillStyle = glow
+    g.fillRect(x - 40, y - 44, 80, 80)
+    for (var i = 0; i < 5; i++) {
+      var size = 5 - i, sway = Math.sin(time * 9 + i + x) * i * .4
+      box(x + .5 - size / 2 + sway, y - 3 - i * 2, size, 3, i < 1 ? '#fff1b0' : i < 3 ? '#ffb13d' : '#ff6a3a')
+    }
+  }
+
+  function drawDoor(app, i, time) {
+    var x = middle(i) - DOOR / 2, top = WALL - TALL, isOn = i === chosen
+    // stone frame with an arch
+    box(x - 5, top + 8, DOOR + 10, TALL - 8, isOn ? '#6d67b8' : '#37327e')
+    box(x, top - 5, DOOR, 14, isOn ? '#6d67b8' : '#37327e')
+    box(x - 3, top, DOOR + 6, 9, isOn ? '#6d67b8' : '#37327e')
+    var steps = [[8, 0], [4, 3], [0, 8]]
+    g.save()
+    g.beginPath()
+    steps.forEach(function (step) { g.rect(x + step[0], top + step[1], DOOR - step[0] * 2, TALL - step[1]) })
+    g.clip()
+    box(x, top, DOOR, TALL, '#080716')
+    if (app.open > 0) {
+      g.globalAlpha = .75 * app.open
+      box(x, top, DOOR, TALL, app.color)
+      g.globalAlpha = .45 * app.open
+      box(x + 8, top + 10, DOOR - 16, TALL, '#ffffff')
+      g.globalAlpha = 1
+      if (app.picture.complete && app.picture.width) {
+        var width = app.picture.width / 4, height = app.picture.height / 4, hop = isOn ? Math.abs(Math.sin(time * 4)) * 2 : 0
+        g.imageSmoothingEnabled = false
+        g.drawImage(app.picture, Math.round(middle(i) - width / 2), Math.round(WALL - height - hop), width, height)
+      }
+    }
+    // the door goes up like a castle gate
+    var y = top - app.open * (TALL - 7)
+    for (var plank = 0; plank < 6; plank++) box(x + plank * 8, y, 7, TALL, plank % 2 ? '#6b4326' : '#7b4e2d')
+    box(x, y + 16, DOOR, 4, '#3b3a5c')
+    box(x, y + 72, DOOR, 4, '#3b3a5c')
+    box(x + DOOR / 2 - 7, y + 38, 14, 14, '#2a1a10')
+    box(x + DOOR / 2 - 5, y + 40, 10, 10, app.color)
+    box(x + DOOR / 2 - 5, y + 40, 10, 2, 'rgba(255,255,255,.5)')
+    g.restore()
+    if (app.open > 0) { // light on the floor
+      g.globalAlpha = .4 * app.open
+      for (var step = 0; step < 4; step++) box(x - step * 3, WALL + 1 + step * 3, DOOR + step * 6, 3, app.color)
+      g.globalAlpha = 1
+    }
+  }
+
+  function draw(time) {
+    g.drawImage(wall, 0, 0)
+    APPS.forEach(function (app, i) {
+      var goal = i === chosen ? 1 : 0
+      app.open += (goal - app.open) * .3
+      if (Math.abs(goal - app.open) < .01) app.open = goal
+      drawDoor(app, i, time)
+    })
+    for (var i = 0; i <= APPS.length; i++) drawTorch(LEFT + PITCH * i, WALL - 56, time + i, i === chosen || i === chosen + 1)
+  }
+
+  /* ---------- choosing ---------- */
+  function talk() {
+    var app = APPS[chosen], x = middle(chosen) * 4
+    say.textContent = app.lines[turn % app.lines.length]
+    say.style.left = '0'
+    var half = say.offsetWidth / 2, place = Math.max(72 + half, Math.min(1848 - half, x))
+    say.style.left = place + 'px'
+    say.style.top = (416 - say.offsetHeight) + 'px'
+    say.style.setProperty('--tail', (x - place + half) + 'px')
+  }
+  function write(text) {
+    line.textContent = '> ' + text
+    line.appendChild(document.createElement('i'))
+  }
+  function choose(i) {
+    if (isOpening) return
+    APPS[chosen].door.className = 'door'
+    chosen = (i + APPS.length) % APPS.length
+    APPS[chosen].door.className = 'door on'
+    turn++
+    talk()
+    write('open ' + APPS[chosen].command)
+  }
+
+  /* ---------- opening ---------- */
+  function launchApp(id) {
+    try {
+      tizen.application.launch(id, null, function (error) { launchByTv(id, error.message) })
+    } catch (error) {
+      launchByTv(id, error.message)
+    }
+  }
+  /** The second way: the TV opens apps when it is asked on its own port 8001. */
+  function launchByTv(id, reason) {
+    fetch('http://127.0.0.1:8001/api/v2/applications/' + id, { method: 'POST', mode: 'no-cors' })
+      .catch(function (error) { fail(reason + ' / ' + error.message) })
+  }
+  /** TizenBrew has to start its modules itself, only then it adds its changes to the page. */
+  function launchModule(app) {
+    var socket = new WebSocket('ws://127.0.0.1:8081'), isDone = false
+    var useApp = function () {
+      if (isDone) return
+      isDone = true
+      launchApp(app.id)
+    }
+    socket.onerror = useApp
+    setTimeout(useApp, 4000)
+    socket.onopen = function () { socket.send(JSON.stringify({ type: 4 })) } // 4 = GetModules
+    socket.onmessage = function (event) {
+      var data = JSON.parse(event.data)
+      if (data.type !== 4 || isDone) return
+      var module = (data.payload || []).filter(function (one) { return one.fullName.toLowerCase().indexOf(app.module) !== -1 })[0]
+      if (!module) return useApp()
+      isDone = true
+      module.keys.forEach(function (key) { try { tizen.tvinputdevice.registerKey(key) } catch (error) { /* works without this key */ } })
+      socket.send(JSON.stringify({ type: 5, payload: module })) // 5 = LaunchModule
+      setTimeout(function () { location.href = module.appPath }, 200)
+    }
+  }
+  function close() {
+    isOpening = false
+    flash.className = ''
+    write('open ' + APPS[chosen].command)
+  }
+  function fail(reason) {
+    close()
+    write('błąd: ' + reason)
+  }
+  function open() {
+    if (isOpening) return
+    var app = APPS[chosen], isTv = /Tizen/.test(navigator.userAgent)
+    isOpening = true
+    write('open ' + app.command + ' ...')
+    flash.style.left = middle(chosen) * 4 + 'px'
+    flash.style.top = '680px'
+    flash.style.background = app.color
+    flash.className = 'on'
+    setTimeout(function () {
+      if (!isTv) {
+        close()
+        write('na telewizorze otworzy się ' + app.name)
+      } else if (app.url) location.href = app.url
+      else if (app.module) launchModule(app)
+      else launchApp(app.id)
+    }, 800)
+    if (isTv) setTimeout(function () { if (isOpening) close() }, 8000)
+  }
+
+  document.addEventListener('keydown', function (event) {
+    if (event.keyCode === 37) choose(chosen - 1)
+    else if (event.keyCode === 39) choose(chosen + 1)
+    else if (event.keyCode === 13) open()
+  })
+
+  /* ---------- the clock and the start ---------- */
+  function tick() {
+    var now = new Date(), two = function (n) { return (n < 10 ? '0' : '') + n }
+    find('#clock b').textContent = two(now.getHours()) + ':' + two(now.getMinutes())
+    find('#clock small').textContent = now.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })
+  }
+  function fit() {
+    var scale = Math.min(innerWidth / 1920, innerHeight / 1080)
+    tv.style.transform = 'translate(' + (innerWidth - 1920 * scale) / 2 + 'px,' + (innerHeight - 1080 * scale) / 2 + 'px) scale(' + scale + ')'
+  }
+  addEventListener('resize', fit)
+  fit()
+  tick()
+  setInterval(tick, 5000)
+  choose(0)
+  if (document.fonts) document.fonts.ready.then(talk)
+  setInterval(function () { if (!isOpening) { turn++; talk() } }, 12000)
+  setInterval(function () { if (!document.hidden) draw(performance.now() / 1000) }, 66)
+})()

@@ -1,0 +1,9 @@
+{
+  "name": "hd-tv-menu",
+  "version": "0.1.0",
+  "description": "Hacker Dungeon style menu for a Samsung TV, a TizenBrew module",
+  "packageType": "app",
+  "appName": "Hacker Dungeon",
+  "appPath": "index.html",
+  "keys": []
+}
