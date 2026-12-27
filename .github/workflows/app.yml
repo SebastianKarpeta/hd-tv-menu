@@ -44,7 +44,7 @@ jobs:
           </profiles>
           XML
           "$tizen" cli-config "profiles.path=$HOME/keys/profiles.xml"
-          cp -r config.xml index.html menu.css boot.js apps.js music.js menu.js music.ogg icon.png heroes build/
+          cp -r config.xml index.html menu.css boot.js apps.js music.js menu.js music icon.png heroes build/
           expect <<ANSWERS
           set timeout 90
           spawn $tizen package -t wgt -s hd -o release -- build

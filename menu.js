@@ -243,6 +243,7 @@
     else if (event.keyCode === 39) choose(chosen + 1)
     else if (event.keyCode === 13) open()
     else if (event.keyCode === 40) MUSIC.toggle()
+    else if (event.keyCode === 38) MUSIC.next()
     else if (event.keyCode === 10009) leave()
   })
 
@@ -267,7 +268,7 @@
   tick()
   setInterval(tick, 5000)
   choose(0)
-  if (document.fonts) document.fonts.ready.then(talk)
+  if (document.fonts) document.fonts.onloadingdone = talk // the bubble gets a new size
   setInterval(function () { if (!isOpening) { turn++; talk() } }, 12000)
   setInterval(function () { if (!document.hidden) draw(performance.now() / 1000) }, 66)
   window.MENU_READY = true

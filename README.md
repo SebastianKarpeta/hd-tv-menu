@@ -4,7 +4,7 @@ A menu in the Hacker Dungeon style for a Samsung TV (Tizen 5.5, so Chromium 69: 
 
 - `apps.js`: the doors (name, colour, hero, lines and what they open)
 - `menu.js`: the picture, the remote control and opening
-- `music.js`, `music.ogg`: the song Packet Goblins, the down button turns it off (`tools/music.cjs` records it from `../landing`)
+- `music.js`, `music/`: the player, down = off and on, up = the next song (`tools/music.cjs` records the songs from `../landing`)
 - `boot.js`: starts the menu and updates the installed app
 - `tools/heroes.cjs`: makes `heroes/*.png` from the drawings in `../landing`
 
@@ -22,4 +22,4 @@ Apps are opened through the TV's own port 8001, `tizen.application.launch` is on
 
 Change the version in `package.json`, `index.html` and `config.xml`, commit, tag `v<version>` and push both. GitHub builds the app.
 The installed app takes `menu.css`, `apps.js`, `music.js` and `menu.js` of the new version by itself: it looks 20 seconds after its start and uses them at the next one.
-Changes in other files (`index.html`, `boot.js`, pictures, music) need a new installation. To see a change at once: `https://purge.jsdelivr.net/gh/SebastianKarpeta/hd-tv-menu/package.json`.
+Changes in other files (`index.html`, `boot.js`, pictures) need a new installation. To see a change at once: `https://purge.jsdelivr.net/gh/SebastianKarpeta/hd-tv-menu/package.json`.
