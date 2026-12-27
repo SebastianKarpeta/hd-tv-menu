@@ -45,7 +45,17 @@ jobs:
           XML
           "$tizen" cli-config "profiles.path=$HOME/keys/profiles.xml"
           cp -r config.xml index.html menu.css boot.js apps.js music.js menu.js music.ogg icon.png heroes build/
-          expect -c "set timeout 300; spawn $tizen package -t wgt -s hd -o release -- build; expect eof"
+          expect <<ANSWERS
+          set timeout 90
+          spawn $tizen package -t wgt -s hd -o release -- build
+          expect {
+            "Author password:" { send "$password\r"; exp_continue }
+            -re "Distributor.*password:" { send "tizenpkcs12passfordsigner\r"; exp_continue }
+            "(N) ?" { send "N\r"; exp_continue }
+            timeout { exit 1 }
+            eof
+          }
+          ANSWERS
           unzip -l release/*.wgt
           unzip -l release/*.wgt | grep -q author-signature.xml
           unzip -l release/*.wgt | grep -q signature1.xml
