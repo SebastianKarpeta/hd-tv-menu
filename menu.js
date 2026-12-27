@@ -184,6 +184,7 @@
   }
   function close() {
     isOpening = false
+    MUSIC.fadeIn()
     flash.className = ''
     write('open ' + APPS[chosen].command)
   }
@@ -195,6 +196,7 @@
     if (isOpening) return
     var app = APPS[chosen], isTv = /Tizen/.test(navigator.userAgent)
     isOpening = true
+    MUSIC.fadeOut()
     wasHidden = false
     write('open ' + app.command + ' ...')
     flash.style.left = middle(chosen) * 4 + 'px'
@@ -221,6 +223,7 @@
     if (event.keyCode === 37) choose(chosen - 1)
     else if (event.keyCode === 39) choose(chosen + 1)
     else if (event.keyCode === 13) open()
+    else if (event.keyCode === 40) MUSIC.toggle()
   })
 
   /* ---------- the clock and the start ---------- */
