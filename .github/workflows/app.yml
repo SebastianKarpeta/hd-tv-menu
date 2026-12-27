@@ -1,0 +1,61 @@
+# Builds the installable app (.wgt), signs it with the public developer certificate of Tizen and adds it to a release.
+name: app
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+env:
+  STUDIO: 5.6
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: One version everywhere
+        run: |
+          version=$(jq -r .version package.json)
+          grep -q "data-version=\"$version\"" index.html
+          grep -q " version=\"$version\"" config.xml
+          if [ "$GITHUB_REF_TYPE" = tag ]; then [ "$GITHUB_REF_NAME" = "v$version" ]; fi
+      - name: Tizen Studio
+        run: |
+          sudo apt-get install -y -q expect
+          curl -sSfo installer "https://download.tizen.org/sdk/Installer/tizen-studio_$STUDIO/web-cli_Tizen_Studio_${STUDIO}_ubuntu-64.bin"
+          chmod +x installer
+          ./installer --accept-license "$HOME/tizen-studio"
+      - name: Sign
+        run: |
+          tizen="$HOME/tizen-studio/tools/ide/bin/tizen" certificates="$HOME/tizen-studio/tools/certificate-generator/certificates"
+          password=$(openssl rand -hex 16)
+          mkdir -p "$HOME/keys" build release
+          "$tizen" certificate -a HackerDungeon -p "$password" -f author -- "$HOME/keys"
+          author=$(find "$HOME" -name 'author.p12' | head -1)
+          cat > "$HOME/keys/profiles.xml" <<XML
+          <?xml version="1.0" encoding="UTF-8" standalone="no"?>
+          <profiles active="hd" version="3.1">
+          <profile name="hd">
+          <profileitem ca="$certificates/developer/tizen-developer-ca.cer" distributor="0" key="$author" password="$password" rootca=""/>
+          <profileitem ca="$certificates/distributor/sdk-public/tizen-distributor-ca.cer" distributor="1" key="$certificates/distributor/sdk-public/tizen-distributor-signer.p12" password="tizenpkcs12passfordsigner" rootca=""/>
+          <profileitem ca="" distributor="2" key="" password="" rootca=""/>
+          </profile>
+          </profiles>
+          XML
+          "$tizen" cli-config "profiles.path=$HOME/keys/profiles.xml"
+          cp -r config.xml index.html menu.css boot.js apps.js music.js menu.js music.ogg icon.png heroes build/
+          expect -c "set timeout 300; spawn $tizen package -t wgt -s hd -o release -- build; expect eof"
+          unzip -l release/*.wgt
+          unzip -l release/*.wgt | grep -q author-signature.xml
+          unzip -l release/*.wgt | grep -q signature1.xml
+          mv release/*.wgt HackerDungeonTV.wgt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HackerDungeonTV
+          path: HackerDungeonTV.wgt
+      - name: Release
+        if: github.ref_type == 'tag'
+        run: gh release create "$GITHUB_REF_NAME" HackerDungeonTV.wgt --title "$GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -139,16 +139,17 @@
   }
 
   /* ---------- opening ---------- */
-  var isShown = function (address) {
-    return fetch(address).then(function (answer) { return answer.json() }).then(function (app) { return app.visible === true })
-  }
-  /** The TV opens apps when it is asked on its own port 8001. */
+  var TIZENBREW = 'xvvl3S1bvH.TizenBrewStandalone'
+  /** The TV opens apps when it is asked on its own port 8001. The installed app may not be allowed to read the answer. */
   function launchApp(id) {
     var address = 'http://127.0.0.1:8001/api/v2/applications/' + id
-    fetch(address, { method: 'POST' })
-      .then(function (answer) { if (!answer.ok) throw new Error('TV ' + answer.status) })
-      .then(function () { return new Promise(function (done) { setTimeout(done, 3000) }) })
-      .then(function () { return wasHidden || isShown(address) }) // hidden = the app has covered the menu
+    fetch(address, { method: 'POST', mode: 'no-cors' })
+      .then(function () { return new Promise(function (done) { setTimeout(done, 4000) }) })
+      .then(function () {
+        if (wasHidden) return true // the app has covered the menu
+        return fetch(address).then(function (answer) { return answer.json() })
+          .then(function (app) { return app.visible === true }, function () { return true })
+      })
       .then(function (isOpen) { if (isOpen) close(); else throw new Error('TV: brak aplikacji') })
       .catch(function (error) { launchByTizen(id, error.message) })
   }
@@ -158,6 +159,23 @@
       tizen.application.launch(id, function () { fail(reason) }, function (error) { fail(reason + ' / ' + error.message) })
     } catch (error) {
       fail(reason + ' / ' + error.message)
+    }
+  }
+  /** From the installed app: TizenBrew takes the name of the module to start. */
+  function askTizenBrew(app) {
+    var isDone = false
+    var useApp = function () {
+      if (isDone || wasHidden) return
+      isDone = true
+      launchApp(TIZENBREW) // it starts its own favourite module
+    }
+    try {
+      var name = JSON.stringify({ moduleName: app.module, moduleType: 'npm', args: '' })
+      var control = new tizen.ApplicationControl('http://tizen.org/appcontrol/operation/default', null, null, null, [new tizen.ApplicationControlData('module', [name])])
+      tizen.application.launchAppControl(control, TIZENBREW, null, useApp)
+      setTimeout(useApp, 5000)
+    } catch (error) {
+      useApp()
     }
   }
   /** TizenBrew has to start its modules itself, only then it adds its changes to the page. */
@@ -194,7 +212,7 @@
   }
   function open() {
     if (isOpening) return
-    var app = APPS[chosen], isTv = /Tizen/.test(navigator.userAgent)
+    var app = APPS[chosen], isTv = /Tizen/.test(navigator.userAgent), isInstalled = location.protocol === 'file:'
     isOpening = true
     MUSIC.fadeOut()
     wasHidden = false
@@ -208,6 +226,7 @@
         close()
         write('na telewizorze otworzy się ' + app.name)
       } else if (app.url) location.href = app.url
+      else if (app.module && isInstalled) askTizenBrew(app)
       else if (app.module) launchModule(app)
       else launchApp(app.id)
     }, 800)
@@ -224,7 +243,14 @@
     else if (event.keyCode === 39) choose(chosen + 1)
     else if (event.keyCode === 13) open()
     else if (event.keyCode === 40) MUSIC.toggle()
+    else if (event.keyCode === 10009) leave()
   })
+
+  /** The back button: the installed app ends, the module goes back to TizenBrew. */
+  function leave() {
+    if (location.protocol === 'file:') tizen.application.getCurrentApplication().exit()
+    else history.back()
+  }
 
   /* ---------- the clock and the start ---------- */
   function tick() {
@@ -244,4 +270,5 @@
   if (document.fonts) document.fonts.ready.then(talk)
   setInterval(function () { if (!isOpening) { turn++; talk() } }, 12000)
   setInterval(function () { if (!document.hidden) draw(performance.now() / 1000) }, 66)
+  window.MENU_READY = true
 })()

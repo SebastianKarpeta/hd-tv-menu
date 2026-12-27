@@ -1,13 +1,25 @@
 # hd-tv-menu
 
 A menu in the Hacker Dungeon style for a Samsung TV (Tizen 5.5, so Chromium 69: no `?.`, `??` or flex `gap`).
-It is a [TizenBrew](https://github.com/reisxd/TizenBrew) module: TizenBrew loads it from npm or from a public GitHub repo and can open it by itself when it starts.
 
 - `apps.js`: the doors (name, colour, hero, lines and what they open)
 - `menu.js`: the picture, the remote control and opening
 - `music.js`, `music.ogg`: the song Packet Goblins, the down button turns it off (`tools/music.cjs` records it from `../landing`)
+- `boot.js`: starts the menu and updates the installed app
 - `tools/heroes.cjs`: makes `heroes/*.png` from the drawings in `../landing`
 
 To look at it on a computer open `index.html`: arrows choose, Enter opens. On a computer no app is started.
 
-Apps are opened through the TV's own port 8001 (checked with Netflix), `tizen.application.launch` is only the second way. YouTube starts as the TizenTube module of TizenBrew.
+## Two ways to have it on the TV
+
+- **An app of its own** (`HackerDungeonTV.wgt` in the releases). Install it with TizenBrewInstaller: the repo name is `SebastianKarpeta/hd-tv-menu`.
+  Every build has a new signature, so before installing a second build remove the old app from the TV.
+- **A [TizenBrew](https://github.com/reisxd/TizenBrew) module**: add the GitHub module `SebastianKarpeta/hd-tv-menu`.
+
+Apps are opened through the TV's own port 8001, `tizen.application.launch` is only the second way. YouTube starts as the TizenTube module of TizenBrew.
+
+## A new version
+
+Change the version in `package.json`, `index.html` and `config.xml`, commit, tag `v<version>` and push both. GitHub builds the app.
+The installed app takes `menu.css`, `apps.js`, `music.js` and `menu.js` of the new version by itself: it looks 20 seconds after its start and uses them at the next one.
+Changes in other files (`index.html`, `boot.js`, pictures, music) need a new installation. To see a change at once: `https://purge.jsdelivr.net/gh/SebastianKarpeta/hd-tv-menu/package.json`.
