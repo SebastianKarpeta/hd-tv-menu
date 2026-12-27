@@ -16,10 +16,10 @@ To look at it on a computer open `index.html`: arrows choose, Enter opens. On a 
   Every build has a new signature, so before installing a second build remove the old app from the TV.
 - **A [TizenBrew](https://github.com/reisxd/TizenBrew) module**: add the GitHub module `SebastianKarpeta/hd-tv-menu`.
 
-Apps are opened through the TV's own port 8001, `tizen.application.launch` is only the second way. YouTube starts as the TizenTube module of TizenBrew.
+The installed app opens other apps by their full names with `tizen.application.launch`, the module asks the TV's own port 8001. YouTube starts as the TizenTube module of TizenBrew.
 
 ## A new version
 
-Change the version in `package.json`, `index.html` and `config.xml`, commit, tag `v<version>` and push both. GitHub builds the app.
+Change the version in `package.json`, `index.html`, `config.xml` and `menu.js`, commit, tag `v<version>` and push both. GitHub builds the app.
 The installed app takes `menu.css`, `apps.js`, `music.js` and `menu.js` of the new version by itself: it looks 20 seconds after its start and uses them at the next one.
 Changes in other files (`index.html`, `boot.js`, pictures) need a new installation. To see a change at once: `https://purge.jsdelivr.net/gh/SebastianKarpeta/hd-tv-menu/package.json`.

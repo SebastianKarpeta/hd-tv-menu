@@ -1,9 +1,10 @@
 // The menu: a dungeon wall with doors. Left and right choose, OK opens. The TV has Chromium 69: no ?. and no ??.
 (function () {
+  var VERSION = '0.6.0'
   var WALL = 212, PITCH = APPS.length > 7 ? 58 : 64, DOOR = PITCH - 14, TALL = 92, LEFT = (480 - APPS.length * PITCH) / 2
   var find = function (query) { return document.querySelector(query) }
   var g = find('#scene').getContext('2d'), tv = find('#tv'), say = find('#say'), line = find('#line'), flash = find('#flash')
-  var chosen = 0, isOpening = false, wasHidden = false, turn = 0
+  var chosen = 0, isOpening = false, wasHidden = false, turn = 0, problems = []
   var middle = function (i) { return LEFT + PITCH * i + PITCH / 2 }
   var luck = function (a, b) { var n = Math.sin(a * 12.9 + b * 78.2) * 43758; return n - Math.floor(n) }
 
@@ -152,28 +153,36 @@
       .then(function () {
         if (wasHidden) return true // the app has covered the menu
         return fetch(address).then(function (answer) { return answer.json() })
-          .then(function (app) { return app.visible === true }, function () { return true })
+          .then(function (app) { return app.visible === true }) // the answer may be blocked, then it is an error too
       })
       .then(function (isOpen) { if (isOpen) close(); else throw new Error('TV: brak aplikacji') })
-      .catch(function (error) { launchByTizen(id, error.message) })
+      .catch(function (error) { fail(error.message) })
   }
-  /** The second way. On our TV it did nothing and gave no error, so it cannot be the first one. */
-  function launchByTizen(id, reason) {
+  /** The installed app: the system opens other apps by their full names. */
+  function launchByName(app, name) {
+    var isDone = false
+    var useNumber = function (error) {
+      if (isDone || wasHidden) return
+      isDone = true
+      if (error) problems.push(error.message || error.name)
+      if (app.id) launchApp(app.id); else fail('TV')
+    }
     try {
-      tizen.application.launch(id, function () { fail(reason) }, function (error) { fail(reason + ' / ' + error.message) })
+      tizen.application.launch(name, null, useNumber)
+      setTimeout(useNumber, 4000)
     } catch (error) {
-      fail(reason + ' / ' + error.message)
+      useNumber(error)
     }
   }
   /** For an app with an unknown number: looks for its name on the TV. */
-  function launchByName(app) {
+  function launchFound(app) {
     try {
       tizen.application.getAppsInfo(function (all) {
         var found = all.filter(function (one) { return one.name.toLowerCase().indexOf(app.find) === 0 })[0]
-        if (found) launchApp(found.id); else fail('nie ma aplikacji ' + app.name)
-      }, function (error) { fail(error.message || error.name) })
+        if (found) launchByName(app, found.id); else fail('nie ma aplikacji ' + app.name)
+      }, function (error) { fail('lista: ' + (error.message || error.name)) })
     } catch (error) {
-      fail(error.message || error.name)
+      fail('lista: ' + (error.message || error.name))
     }
   }
   /** A page needs the browser of the TV, only there the remote control moves a pointer. */
@@ -183,12 +192,17 @@
       if (wasHidden) return
       if (!browsers.length) { launchApp(number); return } // opens the browser without the page
       var isDone = false, id = browsers.shift()
-      var skip = function () { if (!isDone) { isDone = true; useNext() } }
+      var skip = function (error) {
+        if (isDone) return
+        isDone = true
+        if (error) problems.push(error.message || error.name)
+        useNext()
+      }
       try {
         tizen.application.launchAppControl(new tizen.ApplicationControl('http://tizen.org/appcontrol/operation/view', url), id, null, skip)
         setTimeout(skip, 3000)
       } catch (error) {
-        skip()
+        skip(error)
       }
     }
     useNext()
@@ -240,7 +254,7 @@
   }
   function fail(reason) {
     close()
-    write('błąd: ' + reason)
+    write('błąd: ' + problems.concat(reason).join(' / '))
   }
   function open() {
     if (isOpening) return
@@ -248,6 +262,7 @@
     isOpening = true
     MUSIC.fadeOut()
     wasHidden = false
+    problems = []
     write('open ' + app.command + ' ...')
     flash.style.left = middle(chosen) * 4 + 'px'
     flash.style.top = '680px'
@@ -258,7 +273,8 @@
         close()
         write('na telewizorze otworzy się ' + app.name)
       } else if (app.url) openPage(app.url)
-      else if (app.find) launchByName(app)
+      else if (app.find) launchFound(app)
+      else if (app.app && isInstalled) launchByName(app, app.app)
       else if (app.module && isInstalled) askTizenBrew(app)
       else if (app.module) launchModule(app)
       else launchApp(app.id)
@@ -290,7 +306,7 @@
   function tick() {
     var now = new Date(), two = function (n) { return (n < 10 ? '0' : '') + n }
     find('#clock b').textContent = two(now.getHours()) + ':' + two(now.getMinutes())
-    find('#clock small').textContent = now.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })
+    find('#clock small').textContent = now.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }) + '\nv' + VERSION
   }
   function fit() {
     var scale = Math.min(innerWidth / 1920, innerHeight / 1080)

@@ -18,6 +18,7 @@ jobs:
         run: |
           version=$(jq -r .version package.json)
           grep -q "data-version=\"$version\"" index.html
+          grep -q "VERSION = '$version'" menu.js
           grep -q " version=\"$version\"" config.xml
           if [ "$GITHUB_REF_TYPE" = tag ]; then [ "$GITHUB_REF_NAME" = "v$version" ]; fi
       - name: Tizen Studio
