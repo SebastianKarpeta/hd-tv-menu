@@ -9,4 +9,4 @@ It is a [TizenBrew](https://github.com/reisxd/TizenBrew) module: TizenBrew loads
 
 To look at it on a computer open `index.html`: arrows choose, Enter opens. On a computer no app is started.
 
-Not checked on the TV yet: starting apps from a module (`tizen.application.launch`, then port 8001 as the second way) and starting TizenTube through TizenBrew.
+Apps are opened through the TV's own port 8001 (checked with Netflix), `tizen.application.launch` is only the second way. YouTube starts as the TizenTube module of TizenBrew.

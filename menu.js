@@ -3,7 +3,7 @@
   var WALL = 212, PITCH = 64, DOOR = 48, TALL = 92, LEFT = (480 - APPS.length * PITCH) / 2
   var find = function (query) { return document.querySelector(query) }
   var g = find('#scene').getContext('2d'), tv = find('#tv'), say = find('#say'), line = find('#line'), flash = find('#flash')
-  var chosen = 0, isOpening = false, turn = 0
+  var chosen = 0, isOpening = false, wasHidden = false, turn = 0
   var middle = function (i) { return LEFT + PITCH * i + PITCH / 2 }
   var luck = function (a, b) { var n = Math.sin(a * 12.9 + b * 78.2) * 43758; return n - Math.floor(n) }
 
@@ -139,17 +139,26 @@
   }
 
   /* ---------- opening ---------- */
-  function launchApp(id) {
-    try {
-      tizen.application.launch(id, null, function (error) { launchByTv(id, error.message) })
-    } catch (error) {
-      launchByTv(id, error.message)
-    }
+  var isShown = function (address) {
+    return fetch(address).then(function (answer) { return answer.json() }).then(function (app) { return app.visible === true })
   }
-  /** The second way: the TV opens apps when it is asked on its own port 8001. */
-  function launchByTv(id, reason) {
-    fetch('http://127.0.0.1:8001/api/v2/applications/' + id, { method: 'POST', mode: 'no-cors' })
-      .catch(function (error) { fail(reason + ' / ' + error.message) })
+  /** The TV opens apps when it is asked on its own port 8001. */
+  function launchApp(id) {
+    var address = 'http://127.0.0.1:8001/api/v2/applications/' + id
+    fetch(address, { method: 'POST' })
+      .then(function (answer) { if (!answer.ok) throw new Error('TV ' + answer.status) })
+      .then(function () { return new Promise(function (done) { setTimeout(done, 3000) }) })
+      .then(function () { return wasHidden || isShown(address) }) // hidden = the app has covered the menu
+      .then(function (isOpen) { if (isOpen) close(); else throw new Error('TV: brak aplikacji') })
+      .catch(function (error) { launchByTizen(id, error.message) })
+  }
+  /** The second way. On our TV it did nothing and gave no error, so it cannot be the first one. */
+  function launchByTizen(id, reason) {
+    try {
+      tizen.application.launch(id, function () { fail(reason) }, function (error) { fail(reason + ' / ' + error.message) })
+    } catch (error) {
+      fail(reason + ' / ' + error.message)
+    }
   }
   /** TizenBrew has to start its modules itself, only then it adds its changes to the page. */
   function launchModule(app) {
@@ -186,6 +195,7 @@
     if (isOpening) return
     var app = APPS[chosen], isTv = /Tizen/.test(navigator.userAgent)
     isOpening = true
+    wasHidden = false
     write('open ' + app.command + ' ...')
     flash.style.left = middle(chosen) * 4 + 'px'
     flash.style.top = '680px'
@@ -199,9 +209,14 @@
       else if (app.module) launchModule(app)
       else launchApp(app.id)
     }, 800)
-    if (isTv) setTimeout(function () { if (isOpening) close() }, 8000)
+    if (isTv) setTimeout(function () { if (isOpening) close() }, 12000)
   }
 
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) return
+    wasHidden = true
+    close()
+  })
   document.addEventListener('keydown', function (event) {
     if (event.keyCode === 37) choose(chosen - 1)
     else if (event.keyCode === 39) choose(chosen + 1)
