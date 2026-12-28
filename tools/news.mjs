@@ -3,7 +3,8 @@
 import { writeFileSync } from 'node:fs'
 
 const SERVICES = { netflix: /^netflix$/i, 'hbo-max': /^(hbo )?max$/i, player: /^player$/i, disney: /^disney plus$/i, prime: /^amazon prime video$/i }
-const DAYS = 150, COUNT = 4
+const DAYS = 150, COUNT = 4, CHECKED = 14
+const OLD = 9 // a series with so many seasons is no news, it comes only when there is nothing else
 const { TMDB_KEY: key, TMDB_URL: base = 'https://api.themoviedb.org/3' } = process.env, file = process.argv[2] ?? 'news.json'
 
 async function ask(path, params = {}) {
@@ -24,12 +25,16 @@ async function newsOf(kind, provider) {
     watch_region: 'PL', with_watch_providers: provider, with_watch_monetization_types: 'flatrate|free|ads', sort_by: 'popularity.desc',
     include_adult: false, [`${date}.gte`]: day(isFilm ? DAYS : 45), [`${date}.lte`]: day(0), ...(!isFilm && { without_genres: '10763,10767' }), // no news and talk shows
   })
-  const found = results.filter(one => one.backdrop_path).slice(0, COUNT)
-  if (isFilm) return found.map(one => card(one, one.title, `film · ${one.release_date.slice(0, 4)}`))
-  return Promise.all(found.map(async one => {
-    const season = (await ask(`/tv/${one.id}`)).last_episode_to_air?.season_number ?? 1
-    return card(one, one.name, season > 1 ? `serial · sezon ${season}` : one.first_air_date >= day(DAYS) ? 'nowy serial' : 'serial')
+  // discover also finds what this service only rents, when another one has it in the subscription; the details tell them apart
+  const all = await Promise.all(results.filter(one => one.backdrop_path).slice(0, CHECKED).map(async one => {
+    const more = await ask(`/${kind}/${one.id}`, { append_to_response: 'watch/providers' }), offers = more['watch/providers']?.results?.PL ?? {}
+    const isIncluded = ['flatrate', 'free', 'ads'].some(way => offers[way]?.some(offer => offer.provider_id === provider))
+    return { one, isIncluded, season: more.last_episode_to_air?.season_number ?? 1 }
   }))
+  const found = all.filter(({ isIncluded }) => isIncluded).sort((a, b) => (a.season >= OLD) - (b.season >= OLD)).slice(0, COUNT)
+  if (isFilm) return found.map(({ one }) => card(one, one.title, `film · ${one.release_date.slice(0, 4)}`))
+  return found.map(({ one, season }) =>
+    card(one, one.name, season > 1 ? `serial · sezon ${season}` : one.first_air_date >= day(DAYS) ? 'nowy serial' : 'serial'))
 }
 
 if (!key) {
