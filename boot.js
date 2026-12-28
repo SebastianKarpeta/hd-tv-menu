@@ -18,7 +18,7 @@
   function startPacked() {
     FILES.slice(1).forEach(function (file) {
       var script = document.createElement('script')
-      script.src = file
+      script.src = file + (location.protocol === 'https:' ? '?' + Date.now() : '') // GitHub Pages lets a browser keep old files for 10 minutes
       script.async = false
       document.body.appendChild(script)
     })

@@ -368,7 +368,7 @@
   function tick() {
     var now = new Date(), two = function (n) { return (n < 10 ? '0' : '') + n }
     find('#clock b').textContent = two(now.getHours()) + ':' + two(now.getMinutes())
-    find('#clock small').textContent = now.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }) + ' · v' + VERSION
+    find('#clock small').textContent = now.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }) + ' · v' + VERSION + (IS_PAGE ? ' · strona 3' : '')
   }
   function fit() {
     var scale = Math.min(innerWidth / 1920, innerHeight / 1080)
