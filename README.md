@@ -6,6 +6,7 @@ A menu in the Hacker Dungeon style for a Samsung TV (Tizen 5.5, so Chromium 69: 
 - `menu.js`: the picture, the remote control and opening
 - `music.js`, `music/`: the player, down = off and on, up = the next song (`tools/music.cjs` records the songs from `../landing`)
 - `boot.js`: starts the menu and updates the installed app
+- `tools/news.mjs`: what is new in Netflix, HBO Max, Player, Disney+ and Prime Video in Poland. GitHub runs it once a day (`.github/workflows/news.yml`, secret `TMDB_KEY`) and keeps `news.json` on the branch `news`; the menu shows it above the chosen door. Without it the heroes only talk.
 - `tools/heroes.cjs`: makes `heroes/*.png` from the drawings in `../landing`
 
 To look at it on a computer open `index.html`: arrows choose, Enter opens. On a computer no app is started.
@@ -23,3 +24,7 @@ The installed app opens other apps by their full names with `tizen.application.l
 Change the version in `package.json`, `index.html`, `config.xml` and `menu.js`, commit, tag `v<version>` and push both. GitHub builds the app.
 The installed app takes `menu.css`, `apps.js`, `music.js` and `menu.js` of the new version by itself: it looks 20 seconds after its start and uses them at the next one.
 Changes in other files (`index.html`, `boot.js`, pictures) need a new installation. To see a change at once: `https://purge.jsdelivr.net/gh/SebastianKarpeta/hd-tv-menu/package.json`.
+
+## Data
+
+This product uses the TMDB API but is not endorsed or certified by TMDB. What is available in which service comes from JustWatch through TMDB.

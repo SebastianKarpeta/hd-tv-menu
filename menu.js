@@ -1,10 +1,10 @@
 // The menu: a dungeon wall with doors. Left and right choose, OK opens. The TV has Chromium 69: no ?. and no ??.
 (function () {
-  var VERSION = '0.6.3'
+  var VERSION = '0.7.0'
   var WALL = 212, PITCH = APPS.length > 7 ? 58 : 64, DOOR = PITCH - 14, TALL = 92, LEFT = (480 - APPS.length * PITCH) / 2
   var find = function (query) { return document.querySelector(query) }
   var g = find('#scene').getContext('2d'), tv = find('#tv'), say = find('#say'), line = find('#line'), flash = find('#flash')
-  var chosen = 0, isOpening = false, wasHidden = false, turn = 0, problems = [], numbers = ''
+  var chosen = 0, isOpening = false, wasHidden = false, turn = 0, problems = []
   var middle = function (i) { return LEFT + PITCH * i + PITCH / 2 }
   var luck = function (a, b) { var n = Math.sin(a * 12.9 + b * 78.2) * 43758; return n - Math.floor(n) }
 
@@ -129,6 +129,53 @@
     say.style.top = (416 - say.offsetHeight) + 'px'
     say.style.setProperty('--tail', (x - place + half) + 'px')
   }
+  /* ---------- the news of the service, when the choice stays on its door for a moment ---------- */
+  var NEWS_FROM = 'https://raw.githubusercontent.com/SebastianKarpeta/hd-tv-menu/news/news.json', NEWS_SAVED = 'hd-tv.news'
+  var news = document.createElement('div'), allNews = {}, waiting = 0
+  news.id = 'news' // made here: an older installed app does not have it in index.html
+  tv.insertBefore(news, flash)
+  try { allNews = JSON.parse(localStorage.getItem(NEWS_SAVED)) || {} } catch (error) { /* no news yet */ }
+  function loadNews(tries) {
+    fetch(NEWS_FROM).then(function (answer) {
+      if (answer.status === 404) return // not made yet
+      return answer.json().then(function (all) {
+        allNews = all
+        localStorage.setItem(NEWS_SAVED, JSON.stringify(all))
+      })
+    }).catch(function () { if (tries > 1) setTimeout(function () { loadNews(tries - 1) }, 15000) }) // just after the TV starts there is no network
+  }
+  function newsOf(app) {
+    var list = allNews[app.command]
+    return Array.isArray(list) ? list.slice(0, 4) : []
+  }
+  function showNews() {
+    var app = APPS[chosen], list = newsOf(app)
+    if (!list.length || isOpening) return
+    news.textContent = ''
+    list.forEach(function (item) {
+      var card = document.createElement('div'), picture = document.createElement('i'), title = document.createElement('b'), note = document.createElement('small')
+      picture.style.backgroundImage = 'url("' + encodeURI(item.picture) + '")'
+      title.textContent = item.title
+      note.textContent = item.note
+      card.appendChild(picture)
+      card.appendChild(title)
+      card.appendChild(note)
+      news.appendChild(card)
+    })
+    var x = middle(chosen) * 4, half = news.offsetWidth / 2, place = Math.max(72 + half, Math.min(1848 - half, x))
+    news.style.left = (place - half) + 'px'
+    news.style.setProperty('--tail', (x - place + half) + 'px')
+    news.style.setProperty('--color', app.color)
+    news.className = 'on'
+    say.style.opacity = 0
+  }
+  function waitForNews() {
+    clearTimeout(waiting)
+    news.className = ''
+    say.style.opacity = 1
+    newsOf(APPS[chosen]).forEach(function (item) { new Image().src = item.picture })
+    waiting = setTimeout(showNews, 1800)
+  }
   function write(text) {
     line.textContent = '> ' + text
     line.appendChild(document.createElement('i'))
@@ -140,6 +187,7 @@
     APPS[chosen].door.className = 'door on'
     turn++
     talk()
+    waitForNews()
     write('open ' + APPS[chosen].command)
   }
 
@@ -307,27 +355,18 @@
   function tick() {
     var now = new Date(), two = function (n) { return (n < 10 ? '0' : '') + n }
     find('#clock b').textContent = two(now.getHours()) + ':' + two(now.getMinutes())
-    find('#clock small').textContent = now.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }) + '\nv' + VERSION + numbers
+    find('#clock small').textContent = now.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }) + ' · v' + VERSION
   }
   function fit() {
     var scale = Math.min(innerWidth / 1920, innerHeight / 1080)
     tv.style.transform = 'translate(' + (innerWidth - 1920 * scale) / 2 + 'px,' + (innerHeight - 1080 * scale) / 2 + 'px) scale(' + scale + ')'
   }
-  // the full names of the apps that the menu had to find; the script that watches the TV needs them
-  try {
-    tizen.application.getAppsInfo(function (all) {
-      APPS.forEach(function (app) {
-        var found = app.find && all.filter(function (one) { return one.name.toLowerCase().indexOf(app.find) === 0 })[0]
-        if (found) numbers += '\n' + app.name + ': ' + found.id
-      })
-      tick()
-    }, function () {})
-  } catch (error) { /* not on a TV */ }
   addEventListener('resize', fit)
   fit()
   tick()
   setInterval(tick, 5000)
   choose(0)
+  loadNews(4)
   if (document.fonts) document.fonts.onloadingdone = talk // the bubble gets a new size
   setInterval(function () { if (!isOpening) { turn++; talk() } }, 12000)
   setInterval(function () { if (!document.hidden) draw(performance.now() / 1000) }, 66)
