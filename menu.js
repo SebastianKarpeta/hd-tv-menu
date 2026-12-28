@@ -208,6 +208,15 @@
       .then(function (isOpen) { if (isOpen) close(); else throw new Error('TV: brak aplikacji') })
       .catch(function (error) { fail(error.message) })
   }
+  /** The page: the browser stops a request in the background from https to the TV, but lets a form go there. The answer replaces the page. */
+  function launchFromPage(id) {
+    var form = document.createElement('form')
+    form.method = 'POST'
+    form.action = 'http://127.0.0.1:8001/api/v2/applications/' + id
+    document.body.appendChild(form)
+    form.submit()
+    setTimeout(function () { if (!wasHidden) fail('przeglądarka TV nie wysłała polecenia') }, 5000)
+  }
   /** The installed app: the system opens other apps by their full names. */
   function launchByName(app, name) {
     var isDone = false
@@ -324,7 +333,7 @@
         close()
         write('na telewizorze otworzy się ' + app.name)
       } else if (IS_PAGE && app.url) location.href = app.url
-      else if (IS_PAGE) launchApp(app.id)
+      else if (IS_PAGE) launchFromPage(app.id)
       else if (app.url) openPage(app.url)
       else if (app.find) launchFound(app)
       else if (app.app && isInstalled) launchByName(app, app.app)

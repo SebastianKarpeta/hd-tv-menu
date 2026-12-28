@@ -21,7 +21,7 @@ The installed app opens other apps by their full names with `tizen.application.l
 
 ## Only a page
 
-https://sebastiankarpeta.github.io/hd-tv-menu/ is the same menu in a browser. In the browser of a TV it asks the TV (`127.0.0.1:8001`) to open the apps by their numbers; newer TVs may refuse. YouTube is then the usual one.
+https://sebastiankarpeta.github.io/hd-tv-menu/ is the same menu in a browser. In the browser of a TV it sends a form to the TV (`127.0.0.1:8001`) to open the apps by their numbers; the browser or a newer TV may refuse. YouTube is then the usual one.
 
 ## A new version
 
