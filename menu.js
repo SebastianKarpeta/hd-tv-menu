@@ -1,6 +1,6 @@
 // The menu: a dungeon wall with doors. Left and right choose, OK opens. The TV has Chromium 69: no ?. and no ??.
 (function () {
-  var VERSION = '0.6.2'
+  var VERSION = '0.6.3'
   var WALL = 212, PITCH = APPS.length > 7 ? 58 : 64, DOOR = PITCH - 14, TALL = 92, LEFT = (480 - APPS.length * PITCH) / 2
   var find = function (query) { return document.querySelector(query) }
   var g = find('#scene').getContext('2d'), tv = find('#tv'), say = find('#say'), line = find('#line'), flash = find('#flash')
@@ -218,8 +218,9 @@
     try {
       var name = JSON.stringify({ moduleName: app.module, moduleType: 'npm', args: '' })
       var control = new tizen.ApplicationControl('http://tizen.org/appcontrol/operation/default', null, null, null, [new tizen.ApplicationControlData('module', [name])])
-      tizen.application.launchAppControl(control, TIZENBREW, null, useApp)
-      setTimeout(useApp, 5000)
+      // Just after the TV starts this is slow. A second launch without the module would only show the list of TizenBrew.
+      tizen.application.launchAppControl(control, TIZENBREW, function () { isDone = true }, useApp)
+      setTimeout(useApp, 20000)
     } catch (error) {
       useApp()
     }
@@ -279,7 +280,7 @@
       else if (app.module) launchModule(app)
       else launchApp(app.id)
     }, 800)
-    if (isTv) setTimeout(function () { if (isOpening) close() }, 14000)
+    if (isTv) setTimeout(function () { if (isOpening) close() }, 25000)
   }
 
   document.addEventListener('visibilitychange', function () {
