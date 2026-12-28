@@ -5,6 +5,7 @@
   var find = function (query) { return document.querySelector(query) }
   var g = find('#scene').getContext('2d'), tv = find('#tv'), say = find('#say'), line = find('#line'), flash = find('#flash')
   var chosen = 0, isOpening = false, wasHidden = false, turn = 0, problems = []
+  var IS_PAGE = typeof tizen === 'undefined' // only a page in a browser, also in the browser of a TV: there is a pointer and no way to ask the system
   var middle = function (i) { return LEFT + PITCH * i + PITCH / 2 }
   var luck = function (a, b) { var n = Math.sin(a * 12.9 + b * 78.2) * 43758; return n - Math.floor(n) }
 
@@ -22,6 +23,7 @@
     door.style.left = (middle(i) * 4 - 128) + 'px'
     door.style.setProperty('--color', app.color)
     door.onclick = function () { if (i === chosen) open(); else choose(i) }
+    if (IS_PAGE) door.onmouseenter = function () { if (i !== chosen) choose(i) }
     find('#doors').appendChild(door)
   })
 
@@ -321,7 +323,9 @@
       if (!isTv) {
         close()
         write('na telewizorze otworzy się ' + app.name)
-      } else if (app.url) openPage(app.url)
+      } else if (IS_PAGE && app.url) location.href = app.url
+      else if (IS_PAGE) launchApp(app.id)
+      else if (app.url) openPage(app.url)
       else if (app.find) launchFound(app)
       else if (app.app && isInstalled) launchByName(app, app.app)
       else if (app.module && isInstalled) askTizenBrew(app)

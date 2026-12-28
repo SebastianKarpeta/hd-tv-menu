@@ -19,6 +19,10 @@ To look at it on a computer open `index.html`: arrows choose, Enter opens. On a 
 
 The installed app opens other apps by their full names with `tizen.application.launch`, the module asks the TV's own port 8001. YouTube starts as the TizenTube module of TizenBrew.
 
+## Only a page
+
+https://sebastiankarpeta.github.io/hd-tv-menu/ is the same menu in a browser. In the browser of a TV it asks the TV (`127.0.0.1:8001`) to open the apps by their numbers; newer TVs may refuse. YouTube is then the usual one.
+
 ## A new version
 
 Change the version in `package.json`, `index.html`, `config.xml` and `menu.js`, commit, tag `v<version>` and push both. GitHub builds the app.
