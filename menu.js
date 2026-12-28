@@ -1,10 +1,10 @@
 // The menu: a dungeon wall with doors. Left and right choose, OK opens. The TV has Chromium 69: no ?. and no ??.
 (function () {
-  var VERSION = '0.6.1'
+  var VERSION = '0.6.2'
   var WALL = 212, PITCH = APPS.length > 7 ? 58 : 64, DOOR = PITCH - 14, TALL = 92, LEFT = (480 - APPS.length * PITCH) / 2
   var find = function (query) { return document.querySelector(query) }
   var g = find('#scene').getContext('2d'), tv = find('#tv'), say = find('#say'), line = find('#line'), flash = find('#flash')
-  var chosen = 0, isOpening = false, wasHidden = false, turn = 0, problems = []
+  var chosen = 0, isOpening = false, wasHidden = false, turn = 0, problems = [], numbers = ''
   var middle = function (i) { return LEFT + PITCH * i + PITCH / 2 }
   var luck = function (a, b) { var n = Math.sin(a * 12.9 + b * 78.2) * 43758; return n - Math.floor(n) }
 
@@ -306,12 +306,22 @@
   function tick() {
     var now = new Date(), two = function (n) { return (n < 10 ? '0' : '') + n }
     find('#clock b').textContent = two(now.getHours()) + ':' + two(now.getMinutes())
-    find('#clock small').textContent = now.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }) + '\nv' + VERSION
+    find('#clock small').textContent = now.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }) + '\nv' + VERSION + numbers
   }
   function fit() {
     var scale = Math.min(innerWidth / 1920, innerHeight / 1080)
     tv.style.transform = 'translate(' + (innerWidth - 1920 * scale) / 2 + 'px,' + (innerHeight - 1080 * scale) / 2 + 'px) scale(' + scale + ')'
   }
+  // the full names of the apps that the menu had to find; the script that watches the TV needs them
+  try {
+    tizen.application.getAppsInfo(function (all) {
+      APPS.forEach(function (app) {
+        var found = app.find && all.filter(function (one) { return one.name.toLowerCase().indexOf(app.find) === 0 })[0]
+        if (found) numbers += '\n' + app.name + ': ' + found.id
+      })
+      tick()
+    }, function () {})
+  } catch (error) { /* not on a TV */ }
   addEventListener('resize', fit)
   fit()
   tick()
